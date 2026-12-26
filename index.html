@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Breathe</title>
+<meta name="description" content="A small breathing guide that works offline.">
+<meta name="theme-color" content="#0a1626">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Breathe">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#0a1626}
+body{color:#e8eeee;font:400 17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:linear-gradient(#0a1626,#112c42 56%,#0a1624);overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+main{height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(24px,7vh,64px);
+  padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom)}
+#ring{position:relative;width:min(74vw,50vh,400px);aspect-ratio:1;border-radius:50%;border:1px solid #bedce155}
+#orb{position:absolute;inset:0;border-radius:50%;transform:scale(.4);will-change:transform;
+  background:radial-gradient(closest-side,#ffc48c 0,#a89478 59.6%,#4d6c70 60%,#4d6c70 79.6%,#285264 80%);box-shadow:0 0 90px 20px #5cb2be40}
+#word{font-size:32px;font-weight:500;letter-spacing:-.01em}
+@media(max-height:480px){main{flex-direction:row}#ring{width:64vh}#word{min-width:6em}}
+</style>
+</head>
+<body>
+<main>
+  <div id="ring"><div id="orb"></div></div>
+  <div id="word">Breathe in</div>
+</main>
+<script>
+// Slow breathing: 4 seconds in, 6 seconds out, on repeat.
+const IN = 4, OUT = 6, SMALL = .4;
+const orb = document.getElementById('orb'), word = document.getElementById('word');
+let start = performance.now();
+
+function draw(now) {
+  const t = Math.max(0, now - start) / 1000 % (IN + OUT), inhale = t < IN;
+  const e = (1 - Math.cos(Math.PI * (inhale ? t / IN : (t - IN) / OUT))) / 2;
+  orb.style.transform = `scale(${SMALL + (1 - SMALL) * (inhale ? e : 1 - e)})`;
+  const w = inhale ? 'Breathe in' : 'Breathe out';
+  if (word.textContent !== w) word.textContent = w;
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+// Keep the screen on, and start from a fresh breath each time the page is opened.
+const awake = () => navigator.wakeLock?.request('screen').catch(() => {});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) { start = performance.now(); awake(); }
+});
+awake();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
